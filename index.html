@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Modern Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { font-family: 'Kanit', sans-serif; background-color: #f8fafc; overflow-x: hidden; color: #334155; }
+        .hide { display: none !important; }
+        .loader-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.9); z-index: 9999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            backdrop-blur: 8px;
+        }
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .glass-card { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.3); }
+        .img-fallback {
+            width: 48px; height: 48px; border-radius: 9999px;
+            background-color: #fef2f2; color: #ef4444; border: 1px solid #fee2e2;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 9px; font-weight: bold; text-align: center; line-height: 1;
+        }
+        .btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); transition: all 0.3s ease; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3); }
+    </style>
+</head>
+<body class="bg-slate-50">
+
+    <div id="global-loader" class="loader-overlay hide">
+        <div class="relative w-16 h-16 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin"></div>
+        <p id="loader-text" class="mt-4 text-blue-600 font-medium tracking-wide">กำลังดำเนินการ...</p>
+    </div>
+
+    <nav class="bg-white/70 backdrop-blur-lg border-b border-slate-200 sticky top-0 z-40 transition-all">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex justify-between items-center">
+            <div class="flex items-center gap-3 text-blue-600 font-bold text-xl cursor-pointer" onclick="navigate('landing')">
+                <div class="bg-gradient-to-br from-blue-500 to-blue-700 text-white p-2 rounded-xl shadow-lg shadow-blue-200">
+                    <i class="fas fa-users-cog"></i>
+                </div>
+                <span class="tracking-tight text-slate-800">PERSONNEL</span>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="navigate('landing')" class="px-4 py-2 rounded-xl hover:bg-white transition font-medium text-slate-500 hover:text-blue-600">
+                    หน้าแรก
+                </button>
+                <button onclick="navigate('dashboard')" class="px-4 py-2 rounded-xl hover:bg-white transition font-medium text-slate-500 hover:text-blue-600">
+                    แดชบอร์ด
+                </button>
+                <button onclick="navigate('form')" class="btn-primary text-white px-5 py-2 rounded-xl flex items-center gap-2 shadow-md">
+                    <i class="fas fa-plus-circle"></i> <span class="hidden sm:inline font-medium">เพิ่มข้อมูล</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        
+        <section id="view-landing" class="fade-in space-y-12 py-10">
+            <div class="text-center max-w-2xl mx-auto space-y-4">
+                <h1 class="text-5xl font-extrabold text-slate-900 leading-tight">
+                    ระบบบริหารจัดการ <br><span class="text-blue-600">บุคลากรยุคใหม่</span>
+                </h1>
+                <p class="text-slate-500 text-lg font-light">
+                    รวมทุกสถิติและข้อมูลพนักงานไว้ในที่เดียว เพื่อการวางแผนที่มีประสิทธิภาพและรวดเร็วกว่าที่เคย
+                </p>
+                <div class="pt-4">
+                    <button onclick="navigate('dashboard')" class="btn-primary text-white px-8 py-4 rounded-2xl text-lg font-bold shadow-xl">
+                        เข้าสู่ระบบจัดการ <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-10">
+                <div class="glass-card p-8 rounded-3xl shadow-sm border border-white flex flex-col items-center text-center">
+                    <div class="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-2xl mb-4">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <p class="text-slate-400 text-sm font-medium uppercase tracking-widest">บุคลากรทั้งหมด</p>
+                    <h3 class="text-5xl font-black mt-2 text-slate-800" id="landing-stat-total">0</h3>
+                </div>
+                
+                <div class="glass-card p-8 rounded-3xl shadow-sm border border-white flex flex-col items-center text-center">
+                    <div class="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center text-2xl mb-4">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                    <p class="text-slate-400 text-sm font-medium uppercase tracking-widest">พนักงานล่าสุด</p>
+                    <h3 class="text-xl font-bold mt-2 text-slate-800" id="landing-stat-recent">-</h3>
+                </div>
+
+                <div class="glass-card p-8 rounded-3xl shadow-sm border border-white flex flex-col items-center text-center">
+                    <div class="w-14 h-14 bg-purple-50 text-purple-600 rounded-2xl flex items-center justify-center text-2xl mb-4">
+                        <i class="fas fa-briefcase"></i>
+                    </div>
+                    <p class="text-slate-400 text-sm font-medium uppercase tracking-widest">สถานะระบบ</p>
+                    <h3 class="text-xl font-bold mt-2 text-emerald-500">พร้อมใช้งาน</h3>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-dashboard" class="hide fade-in">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-8 gap-4">
+                <div>
+                    <h2 class="text-3xl font-bold text-slate-800">รายชื่อบุคลากร</h2>
+                    <p class="text-slate-400">จัดการข้อมูลพนักงานในองค์กรของคุณ</p>
+                </div>
+                <div class="bg-white p-2 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4 px-6">
+                    <span class="text-sm text-slate-400">ทั้งหมด: <strong class="text-blue-600 text-lg" id="stat-total">0</strong> คน</span>
+                    <button onclick="fetchData()" class="w-10 h-10 text-slate-400 hover:text-blue-600 rounded-xl hover:bg-blue-50 transition">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50/50 text-slate-400 text-xs uppercase font-bold tracking-widest">
+                            <tr>
+                                <th class="px-8 py-5 w-24">รูป</th>
+                                <th class="px-6 py-5">ข้อมูลพื้นฐาน</th>
+                                <th class="px-6 py-5">ตำแหน่ง</th>
+                                <th class="px-6 py-5">วันเกิด</th>
+                                <th class="px-8 py-5 text-right">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body" class="divide-y divide-slate-50">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-form" class="hide fade-in max-w-xl mx-auto">
+            <div class="bg-white rounded-[2rem] shadow-2xl border border-slate-100 overflow-hidden">
+                <div class="p-10 pb-6 text-center">
+                    <div class="w-16 h-16 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl mx-auto mb-4 shadow-lg shadow-blue-200">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-800">บันทึกบุคลากรใหม่</h2>
+                    <p class="text-slate-400 font-light mt-1">กรอกรายละเอียดเพื่อเพิ่มรายชื่อเข้าสู่ระบบ</p>
+                </div>
+                <form id="personnel-form" class="p-10 pt-4 space-y-6">
+                    <div class="grid grid-cols-1 gap-5">
+                        <div class="space-y-2">
+                            <label class="text-sm font-semibold text-slate-600 ml-1">ชื่อ-นามสกุล <span class="text-red-500">*</span></label>
+                            <input type="text" id="full_name" required placeholder="เช่น นายสมชาย ใจดี" class="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-sm font-semibold text-slate-600 ml-1">ตำแหน่งงาน <span class="text-red-500">*</span></label>
+                            <input type="text" id="position" required placeholder="Software Engineer" class="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-2">
+                                <label class="text-sm font-semibold text-slate-600 ml-1">เบอร์โทรศัพท์</label>
+                                <input type="tel" id="phone" placeholder="0xx-xxx-xxxx" class="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all">
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-sm font-semibold text-slate-600 ml-1">วันเกิด</label>
+                                <input type="date" id="birthdate" class="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all">
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-sm font-semibold text-slate-600 ml-1 text-slate-600">รูปโปรไฟล์</label>
+                            <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-slate-200 border-dashed rounded-2xl cursor-pointer bg-slate-50 hover:bg-slate-100 transition-all">
+                                <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                    <i class="fas fa-cloud-upload-alt text-slate-400 text-2xl mb-2"></i>
+                                    <p class="text-xs text-slate-500">คลิกเพื่ออัปโหลดไฟล์รูปภาพ</p>
+                                </div>
+                                <input type="file" id="profile_img" accept="image/*" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="pt-6 flex flex-col gap-3">
+                        <button type="submit" class="btn-primary text-white w-full py-4 rounded-2xl font-bold shadow-lg active:scale-95">
+                            ยืนยันการบันทึก
+                        </button>
+                        <button type="button" onclick="navigate('dashboard')" class="text-slate-400 hover:text-slate-600 font-medium py-2 transition">ยกเลิก</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // === การตั้งค่าเดิม ห้ามลบ/เปลี่ยน ===
+        const SUPABASE_URL = 'https://zjokwdsyajataaomisyl.supabase.co'; 
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpqb2t3ZHN5YWphdGFhb21pc3lsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIyNjQwMjksImV4cCI6MjA4Nzg0MDAyOX0.Q1nOdnGDew2t_TWrFMLPV9seEs-92KnsbEfST8VFg88';
+        const dbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const showLoader = (msg = 'กำลังดำเนินการ...') => {
+            document.getElementById('loader-text').innerText = msg;
+            document.getElementById('global-loader').classList.remove('hide');
+        };
+        const hideLoader = () => document.getElementById('global-loader').classList.add('hide');
+
+        // ปรับปรุงฟังก์ชัน Navigate ให้รองรับหน้า Landing
+        const navigate = (page) => {
+            document.getElementById('view-landing').classList.add('hide');
+            document.getElementById('view-dashboard').classList.add('hide');
+            document.getElementById('view-form').classList.add('hide');
+            
+            document.getElementById(`view-${page}`).classList.remove('hide');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            
+            if(page === 'dashboard' || page === 'landing') fetchData();
+        };
+
+        const onImageError = (img) => {
+            img.onerror = null;
+            const container = img.parentElement;
+            container.innerHTML = `<div class="img-fallback">Error</div>`;
+        };
+
+        // 1. ดึงข้อมูลและอัปเดตสถิติ (ทั้งหน้า Dashboard และ Landing)
+        async function fetchData() {
+            showLoader('กำลังเตรียมข้อมูล...');
+            try {
+                const { data, error } = await dbClient
+                    .from('personnel')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+
+                // อัปเดตตัวเลขสถิติ
+                document.getElementById('stat-total').innerText = data.length;
+                document.getElementById('landing-stat-total').innerText = data.length;
+                
+                if (data.length > 0) {
+                    document.getElementById('landing-stat-recent').innerText = data[0].full_name;
+                }
+
+                const tbody = document.getElementById('table-body');
+                tbody.innerHTML = '';
+
+                data.forEach(p => {
+                    const row = document.createElement('tr');
+                    row.className = "hover:bg-slate-50/50 transition-all group";
+                    
+                    const avatar = p.profile_image_url 
+                        ? `<img src="${p.profile_image_url}" class="w-12 h-12 rounded-2xl object-cover ring-2 ring-white shadow-sm" onerror="onImageError(this)">`
+                        : `<div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-xl"><i class="fas fa-user text-sm"></i></div>`;
+
+                    row.innerHTML = `
+                        <td class="px-8 py-5">${avatar}</td>
+                        <td class="px-6 py-5">
+                            <div class="font-bold text-slate-700 text-base">${p.full_name}</div>
+                            <div class="text-xs text-slate-400 font-light tracking-wide"><i class="fas fa-phone-alt mr-1"></i> ${p.phone || '-'}</div>
+                        </td>
+                        <td class="px-6 py-5">
+                            <span class="bg-blue-50 text-blue-600 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider">${p.position}</span>
+                        </td>
+                        <td class="px-6 py-5 text-sm text-slate-500 font-light">${p.birthdate || '-'}</td>
+                        <td class="px-8 py-5 text-right">
+                            <button onclick="deleteRow('${p.id}')" class="w-10 h-10 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all opacity-0 group-hover:opacity-100">
+                                <i class="fas fa-trash-alt text-sm"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (err) {
+                console.error(err);
+                alert('ข้อผิดพลาด: ' + err.message);
+            } finally {
+                hideLoader();
+            }
+        }
+
+        // 2. บันทึกข้อมูล (Logic เดิม)
+        document.getElementById('personnel-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            showLoader('กำลังบันทึกข้อมูล...');
+
+            const file = document.getElementById('profile_img').files[0];
+            let uploadedUrl = null;
+
+            try {
+                if (file) {
+                    showLoader('กำลังอัปโหลดรูป...');
+                    const ext = file.name.split('.').pop();
+                    const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`;
+                    const path = `avatars/${fileName}`;
+
+                    const { error: uploadErr } = await dbClient.storage
+                        .from('slips') // Bucket เดิม
+                        .upload(path, file);
+
+                    if (uploadErr) throw uploadErr;
+
+                    const { data: link } = dbClient.storage.from('slips').getPublicUrl(path);
+                    uploadedUrl = link.publicUrl;
+                }
+
+                const { error: insertErr } = await dbClient.from('personnel').insert([{
+                    full_name: document.getElementById('full_name').value,
+                    position: document.getElementById('position').value,
+                    phone: document.getElementById('phone').value,
+                    birthdate: document.getElementById('birthdate').value || null,
+                    profile_image_url: uploadedUrl
+                }]);
+
+                if (insertErr) throw insertErr;
+
+                document.getElementById('personnel-form').reset();
+                alert('บันทึกข้อมูลเรียบร้อยแล้ว!');
+                navigate('dashboard');
+
+            } catch (err) {
+                alert('ล้มเหลว: ' + err.message);
+            } finally {
+                hideLoader();
+            }
+        });
+
+        // 3. ลบข้อมูล (Logic เดิม)
+        async function deleteRow(id) {
+            if (!confirm('คุณแน่ใจหรือไม่ว่าต้องการลบรายชื่อนี้ออกจากระบบ?')) return;
+            showLoader('กำลังลบข้อมูล...');
+            try {
+                const { error } = await dbClient.from('personnel').delete().eq('id', id);
+                if (error) throw error;
+                fetchData();
+            } catch (err) {
+                alert('ไม่สามารถลบข้อมูลได้');
+            } finally {
+                hideLoader();
+            }
+        }
+
+        // เริ่มต้นที่หน้า Landing เสมอ
+        navigate('landing');
+    </script>
+</body>
+</html>
